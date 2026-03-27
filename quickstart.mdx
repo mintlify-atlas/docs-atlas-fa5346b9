@@ -1,80 +1,115 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: 'Inicio rápido'
+description: 'Levanta el frontend Next.js y la API FastAPI de PsicoScan ML en tu entorno local en menos de 10 minutos.'
 ---
 
-## Get started in three steps
+## Requisitos previos
 
-Get your documentation site running locally and make your first customization.
+- Node.js >= 18
+- Python >= 3.11
+- PostgreSQL (o cuenta en [Supabase](https://supabase.com))
+- Git
 
-### Step 1: Set up your local environment
+<Steps>
+  <Step title="Clonar el repositorio">
+    ```bash
+    git clone https://github.com/tiburonz24/PsicoScanML-Sistema.git
+    cd PsicoScanML-Sistema
+    ```
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Configurar las variables de entorno">
+    Crea un archivo `.env` en la raíz del proyecto con las siguientes variables:
 
-### Step 2: Deploy your changes
+    ```env
+    DATABASE_URL="postgresql://usuario:password@host:5432/psicoscan"
+    NEXTAUTH_SECRET="tu-secreto-seguro"
+    NEXTAUTH_URL="http://localhost:3000"
+    ALLOWED_ORIGINS="http://localhost:3000"
+    ```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    | Variable | Descripción |
+    |---|---|
+    | `DATABASE_URL` | Cadena de conexión PostgreSQL. Para Supabase, usa la URL de conexión directa (puerto 5432). |
+    | `NEXTAUTH_SECRET` | Cadena aleatoria para firmar los tokens JWT. Genera una con `openssl rand -base64 32`. |
+    | `NEXTAUTH_URL` | URL base del frontend. En producción, reemplaza con tu dominio en Vercel. |
+    | `ALLOWED_ORIGINS` | Orígenes permitidos por la API de ML vía CORS. Separa múltiples URLs con coma. |
+  </Step>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+  <Step title="Instalar dependencias del frontend">
+    <CodeGroup>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash npm
+    npm install
+    ```
 
-### Step 3: Go live
+    ```bash pip (no aplica aquí)
+    # Las dependencias Python se instalan en el paso 5
+    ```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    </CodeGroup>
 
-## Next steps
+    Luego genera el cliente Prisma y sincroniza el esquema con tu base de datos:
 
-Now that you have your docs running, explore these key features:
+    ```bash
+    npx prisma generate
+    npx prisma db push
+    ```
 
-<CardGroup cols={2}>
+    `prisma db push` crea todas las tablas definidas en `prisma/schema.prisma` sin necesidad de migraciones.
+  </Step>
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+  <Step title="Iniciar el servidor de desarrollo del frontend">
+    ```bash
+    npm run dev
+    ```
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+    El frontend estará disponible en `http://localhost:3000`.
+  </Step>
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+  <Step title="Instalar dependencias de la API de ML">
+    <CodeGroup>
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+    ```bash pip
+    cd ml-api
+    pip install -r requirements.txt
+    ```
 
-</CardGroup>
+    ```bash pip (venv recomendado)
+    cd ml-api
+    python -m venv .venv
+    source .venv/bin/activate   # Windows: .venv\Scripts\activate
+    pip install -r requirements.txt
+    ```
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+    </CodeGroup>
+  </Step>
+
+  <Step title="Iniciar la API de ML">
+    ```bash
+    uvicorn main:app --reload --port 8000
+    ```
+
+    La API estará disponible en `http://localhost:8000`. Puedes verificar que está activa en `http://localhost:8000/health`:
+
+    ```json
+    { "status": "healthy" }
+    ```
+  </Step>
+
+  <Step title="Iniciar sesión con credenciales de prueba">
+    Abre `http://localhost:3000` en tu navegador e inicia sesión con alguna de las siguientes cuentas de prueba:
+
+    | Email | Contraseña | Rol |
+    |---|---|---|
+    | `psicologo@cecyten.edu.mx` | `psico123` | PSICOLOGO |
+    | `admin@cecyten.edu.mx` | `admin123` | ADMIN |
+    | `director@cecyten.edu.mx` | `dir123` | DIRECTOR |
+
+    Después de autenticarte serás redirigido al dashboard principal en `/dashboard`.
+  </Step>
+</Steps>
+
+<Tip>
+  Verifica que ambos servidores estén corriendo antes de usar la plataforma: el frontend en `http://localhost:3000` y la API de ML en `http://localhost:8000`. Si la API no está disponible, la clasificación ML fallará y el sistema no podrá generar resultados de tamizaje.
+</Tip>

@@ -1,97 +1,61 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "PsicoScan ML"
+description: "Sistema inteligente de tamizaje psicológico estudiantil basado en el cuestionario SENA — detección temprana de riesgo emocional y conductual en bachillerato."
 ---
 
-## Setting up
+PsicoScan ML automatiza la interpretación del cuestionario **SENA** (Sistema de Evaluación de Niños y Adolescentes) para detectar de forma temprana riesgo emocional y conductual en estudiantes de bachillerato. El sistema clasifica cada tamizaje en uno de 5 tipos de caso y asigna un semáforo de riesgo de 4 niveles, permitiendo al personal de orientación priorizar la atención de los estudiantes que más lo necesitan.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Inicio rápido" icon="rocket" href="/quickstart">
+    Accede al sistema, explora el dashboard y realiza tu primer tamizaje en minutos.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Arquitectura del sistema" icon="diagram-project" href="/architecture">
+    Conoce cómo se integran el frontend Next.js, la base de datos y la API de ML.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Guías de usuario" icon="book-open" href="/guides/roles-permisos">
+    Flujos completos para psicólogos, orientadores, directores y administradores.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Documenta la API FastAPI de clasificación ML con esquemas reales de entrada y salida.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## ¿Qué hace PsicoScan ML?
 
-Everything you need to create world-class documentation.
+PsicoScan ML recibe las 31 escalas clínicas del cuestionario SENA y aplica un motor de clasificación que combina reglas heurísticas validadas con el instrumento y un modelo Random Forest entrenado sobre datos reales.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Semáforo de riesgo" icon="traffic-light" href="/ml/clasificacion-riesgo">
+    Cuatro niveles: VERDE, AMARILLO, ROJO y ROJO_URGENTE. Priorización automática de casos.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="31 escalas SENA" icon="chart-bar" href="/ml/escalas-sena">
+    Problemas interiorizados, exteriorizados, contextuales, vulnerabilidades y recursos personales.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Expedientes clínicos" icon="folder-open" href="/guides/expediente-clinico">
+    Historial completo de tamizajes, citas, sesiones y canalizaciones por estudiante.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Control de roles" icon="shield-halved" href="/guides/roles-permisos">
+    Psicólogo, Orientador, Director, Admin y Estudiante — con acceso diferenciado por rol.
   </Card>
-</Columns>
+</CardGroup>
 
-## Need inspiration?
+## Primeros pasos
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Configura el entorno">
+    Instala dependencias del frontend (Node.js) y de la API ML (Python). Consulta los [requisitos del sistema](/setup/requisitos).
+  </Step>
+  <Step title="Configura la base de datos">
+    Crea tu base de datos PostgreSQL en Supabase y ejecuta las migraciones con Prisma. Ver [configuración de base de datos](/setup/base-de-datos).
+  </Step>
+  <Step title="Inicia los servidores">
+    Levanta el frontend Next.js en el puerto 3000 y la API FastAPI en el puerto 8000. Ver la [guía de inicio rápido](/quickstart).
+  </Step>
+  <Step title="Realiza tu primer tamizaje">
+    Inicia sesión con una cuenta de psicólogo, selecciona un estudiante e ingresa las escalas SENA para obtener la clasificación ML.
+  </Step>
+</Steps>
+
+<Note>
+PsicoScan ML es un prototipo académico desarrollado para CECyTEN Tepic — II Concurso Estatal de Creatividad e Innovación Tecnológica 2026. El cuestionario SENA es un instrumento con derechos registrados de TEA Ediciones. El uso en producción requiere la licencia correspondiente.
+</Note>

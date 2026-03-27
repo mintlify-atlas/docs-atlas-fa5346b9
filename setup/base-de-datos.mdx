@@ -1,0 +1,135 @@
+---
+title: "Configuración de la base de datos"
+description: "Guía para configurar PostgreSQL, ejecutar migraciones con Prisma y poblar la base de datos con datos de prueba."
+---
+
+PsicoScan ML usa **PostgreSQL** como base de datos relacional, gestionada con **Prisma ORM** (v7.4). El esquema define los modelos del dominio clínico y el corpus de entrenamiento ML.
+
+## Opciones de base de datos
+
+<Tabs>
+  <Tab title="Supabase (recomendado)">
+    <Steps>
+      <Step title="Crear un proyecto">
+        Ve a [supabase.com](https://supabase.com), crea una cuenta y luego un nuevo proyecto. Elige la región más cercana a tus usuarios.
+      </Step>
+      <Step title="Obtener la cadena de conexión">
+        En el panel de tu proyecto: **Settings → Database → Connection string → URI**.
+
+        Copia la URL y úsala como valor de `DATABASE_URL` en tu archivo `.env`. Asegúrate de reemplazar `[YOUR-PASSWORD]` con la contraseña del proyecto.
+
+        ```env
+        DATABASE_URL="postgresql://postgres:[YOUR-PASSWORD]@db.<ref>.supabase.co:5432/postgres?sslmode=require"
+        ```
+      </Step>
+      <Step title="Continuar con las migraciones">
+        Con `DATABASE_URL` configurado, sigue los pasos de migración de la sección siguiente.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="PostgreSQL local">
+    <Steps>
+      <Step title="Instalar PostgreSQL">
+        Instala PostgreSQL >= 14 desde [postgresql.org/download](https://www.postgresql.org/download/).
+      </Step>
+      <Step title="Crear la base de datos">
+        ```bash
+        psql -U postgres -c "CREATE DATABASE psicoscan;"
+        ```
+      </Step>
+      <Step title="Configurar DATABASE_URL">
+        ```env
+        DATABASE_URL="postgresql://postgres:tu_password@localhost:5432/psicoscan"
+        ```
+      </Step>
+      <Step title="Continuar con las migraciones">
+        Con `DATABASE_URL` configurado, sigue los pasos de migración de la sección siguiente.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Configurar Prisma y ejecutar migraciones
+
+<Steps>
+  <Step title="Instalar dependencias">
+    Si aún no lo has hecho, instala los paquetes npm desde la raíz del repositorio:
+
+    ```bash
+    npm install
+    ```
+  </Step>
+  <Step title="Generar el cliente Prisma">
+    Este comando lee `prisma/schema.prisma` y genera el cliente TypeScript tipado en `node_modules/@prisma/client`:
+
+    ```bash
+    npx prisma generate
+    ```
+
+    Debes volver a ejecutarlo cada vez que modifiques el schema.
+  </Step>
+  <Step title="Sincronizar el esquema con la base de datos">
+    <Tabs>
+      <Tab title="Desarrollo (db push)">
+        Aplica el esquema directamente sin crear archivos de migración. Útil durante el desarrollo activo:
+
+        ```bash
+        npx prisma db push
+        ```
+      </Tab>
+      <Tab title="Producción (migrate deploy)">
+        Aplica las migraciones existentes en orden. Recomendado para entornos de staging y producción:
+
+        ```bash
+        npx prisma migrate deploy
+        ```
+
+        Este es el comando que se ejecuta automáticamente durante el build de producción (ver `package.json`):
+
+        ```bash
+        prisma migrate deploy && prisma generate && next build
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+  <Step title="Poblar la base de datos con datos de prueba">
+    El seed crea 3 usuarios de prueba y 5 estudiantes con sus tamizajes completos (uno por cada tipo de caso SENA):
+
+    ```bash
+    npx prisma db seed
+    ```
+
+    El comando equivalente interno (definido en `package.json`) es:
+
+    ```bash
+    ts-node --compiler-options {"module":"CommonJS"} prisma/seed.ts
+    ```
+  </Step>
+</Steps>
+
+## Modelos del esquema
+
+El archivo `prisma/schema.prisma` define los siguientes modelos principales:
+
+| Modelo | Descripción |
+|---|---|
+| `Usuario` | Cuentas de acceso con roles: `ESTUDIANTE`, `PSICOLOGO`, `ORIENTADOR`, `DIRECTOR`, `ADMIN` |
+| `Estudiante` | Datos del alumno: CURP, nombre, edad, sexo, grado, grupo, escuela |
+| `Tamizaje` | Resultado completo de un SENA: las 31 escalas en puntuación T, `tipoCaso`, `semaforo` e `itemsCriticos` |
+| `ExpedienteClinico` | Expediente psicológico individual: motivo de consulta, antecedentes, diagnóstico preliminar y plan de intervención |
+| `HistoricoSENA` | Corpus de tamizajes históricos para entrenamiento del modelo Random Forest |
+| `EntrenamientoML` | Registro de cada entrenamiento: accuracy, CV mean/std, importancia de variables y reporte por clase |
+
+El datasource está configurado para PostgreSQL:
+
+```prisma
+datasource db {
+  provider = "postgresql"
+}
+```
+
+## Nota sobre el adaptador Neon / Supabase
+
+<Note>
+  El proyecto usa `@neondatabase/serverless` y `@prisma/adapter-neon` para conectarse a Supabase o Neon PostgreSQL a través de HTTP en entornos serverless (Vercel Edge, funciones sin conexión TCP persistente). El cliente Prisma se inicializa con el adaptador en `lib/db.ts`. Si usas un servidor PostgreSQL estándar con conexión TCP directa, el adaptador `@prisma/adapter-pg` también está disponible en el proyecto.
+</Note>

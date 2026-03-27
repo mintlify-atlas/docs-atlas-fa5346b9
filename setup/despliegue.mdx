@@ -1,0 +1,152 @@
+---
+title: "Despliegue en producción"
+description: "Instrucciones para desplegar el frontend en Vercel y la API de clasificación ML en Railway o Render."
+---
+
+PsicoScan ML tiene dos componentes que se despliegan de forma independiente:
+
+- **Frontend (Next.js)** → Vercel
+- **API de clasificación ML (FastAPI)** → Railway o Render
+
+<Note>
+  Antes de desplegar, asegúrate de tener una base de datos PostgreSQL en producción (Supabase o Neon) y su `DATABASE_URL` lista. Las migraciones se ejecutan automáticamente durante el build del frontend.
+</Note>
+
+<Tabs>
+  <Tab title="Frontend — Vercel">
+    <Steps>
+      <Step title="Conectar el repositorio">
+        Importa el repositorio desde el [dashboard de Vercel](https://vercel.com/new). Selecciona el repositorio `PsicoScanML-Sistema` y elige **Next.js** como framework (Vercel lo detecta automáticamente).
+      </Step>
+      <Step title="Configurar el build">
+        Vercel usará el comando definido en `package.json`:
+
+        ```bash
+        prisma migrate deploy && prisma generate && next build
+        ```
+
+        Este comando aplica las migraciones de producción, regenera el cliente Prisma y compila la aplicación Next.js. No necesitas modificarlo manualmente; Vercel lo leerá del campo `scripts.build`.
+
+        El archivo `vercel.json` en la raíz configura un tiempo máximo de ejecución de 30 segundos para todas las funciones serverless bajo `app/**`:
+
+        ```json
+        {
+          "functions": {
+            "app/**": {
+              "maxDuration": 30
+            }
+          }
+        }
+        ```
+      </Step>
+      <Step title="Configurar variables de entorno">
+        En el dashboard de Vercel, abre tu proyecto → **Settings → Environment Variables** y agrega:
+
+        | Variable | Entorno | Valor |
+        |---|---|---|
+        | `DATABASE_URL` | Production, Preview | Cadena de conexión PostgreSQL de Supabase/Neon |
+        | `NEXTAUTH_SECRET` | Production, Preview | Cadena aleatoria (`openssl rand -base64 32`) |
+        | `NEXTAUTH_URL` | Production | URL canónica de tu despliegue, ej. `https://psicoscan.vercel.app` |
+      </Step>
+      <Step title="Desplegar">
+        Haz push a la rama principal (`main`) o usa la CLI:
+
+        ```bash
+        vercel deploy --prod
+        ```
+
+        Vercel ejecutará el build, aplicará las migraciones y publicará la aplicación.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="API ML — Railway">
+    <Steps>
+      <Step title="Crear un nuevo servicio">
+        En el [dashboard de Railway](https://railway.app), crea un nuevo proyecto y selecciona **Deploy from GitHub repo**. Apunta al repositorio y configura el **Root Directory** como `ml-api`.
+      </Step>
+      <Step title="Revisar la configuración de Railway">
+        El archivo `ml-api/railway.toml` define el build y start automáticamente:
+
+        ```toml
+        [build]
+        builder = "nixpacks"
+        buildCommand = "pip install -r requirements.txt"
+
+        [deploy]
+        startCommand = "uvicorn main:app --host 0.0.0.0 --port $PORT"
+        healthcheckPath = "/health"
+        healthcheckTimeout = 30
+        restartPolicyType = "on_failure"
+        ```
+
+        Railway detectará este archivo automáticamente. El healthcheck apunta a `GET /health` para verificar que la API está activa.
+      </Step>
+      <Step title="Configurar variables de entorno">
+        En Railway: **Variables** del servicio ML, agrega:
+
+        | Variable | Valor |
+        |---|---|
+        | `ALLOWED_ORIGINS` | URL de tu despliegue en Vercel, ej. `https://psicoscan.vercel.app` |
+
+        Para permitir múltiples orígenes sepáralos con coma:
+
+        ```
+        https://psicoscan.vercel.app,https://psicoscan-preview.vercel.app
+        ```
+      </Step>
+      <Step title="Desplegar">
+        Haz push a la rama principal o usa el botón **Deploy** en Railway. El healthcheck en `/health` confirmará que la API responde antes de marcarla como activa.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="API ML — Render">
+    <Steps>
+      <Step title="Crear un Web Service">
+        En [render.com](https://render.com), crea un nuevo **Web Service**. Conecta el repositorio y establece:
+
+        - **Root Directory:** `ml-api`
+        - **Runtime:** Python 3
+        - **Build Command:** `pip install -r requirements.txt`
+      </Step>
+      <Step title="Configurar el start command">
+        Render usará el `Procfile` ubicado en `ml-api/`:
+
+        ```
+        web: uvicorn main:app --host 0.0.0.0 --port $PORT
+        ```
+
+        Si Render no lo detecta automáticamente, ingresa el comando directamente en el campo **Start Command**:
+
+        ```bash
+        uvicorn main:app --host 0.0.0.0 --port $PORT
+        ```
+      </Step>
+      <Step title="Configurar variables de entorno">
+        En **Environment** del servicio, agrega:
+
+        | Variable | Valor |
+        |---|---|
+        | `ALLOWED_ORIGINS` | URL de tu despliegue en Vercel, ej. `https://psicoscan.vercel.app` |
+      </Step>
+      <Step title="Desplegar">
+        Haz clic en **Create Web Service**. Render ejecutará el build e iniciará el servidor.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Verificar el despliegue
+
+Una vez que ambos servicios estén activos, verifica que la API responde correctamente:
+
+```bash
+curl https://tu-ml-api.railway.app/health
+```
+
+Respuesta esperada:
+
+```json
+{ "status": "healthy" }
+```
+
+Luego verifica que el frontend puede autenticarse y alcanzar la API accediendo a tu URL de Vercel.

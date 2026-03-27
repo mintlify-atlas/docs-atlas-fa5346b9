@@ -1,122 +1,91 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "PsicoScan ML",
+  "theme": "almond",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#3699a4",
+    "light": "#0d4554",
+    "dark": "#84bcc1"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "https://icons.duckduckgo.com/ip3/psico-scan-ml-sistema.vercel.app.ico",
+  "logo": {
+    "light": "https://media.brand.dev/edc039ae-6b1a-4b3b-af38-419e0441aa07.png",
+    "dark": "https://media.brand.dev/edc039ae-6b1a-4b3b-af38-419e0441aa07.png"
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/Bracc-tech/PsicoScanML-Sistema"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/Bracc-tech/PsicoScanML-Sistema"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentación",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Introducción",
             "pages": [
-              "index",
+              "introduction",
               "quickstart",
-              "development"
+              "architecture"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Guías de Usuario",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "guides/roles-permisos",
+              "guides/dashboard",
+              "guides/estudiantes",
+              "guides/tamizaje",
+              "guides/expediente-clinico"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Instalación y Configuración",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "setup/requisitos",
+              "setup/variables-entorno",
+              "setup/base-de-datos",
+              "setup/despliegue"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Motor ML",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "ml/clasificacion-riesgo",
+              "ml/escalas-sena",
+              "ml/entrenamiento-modelo"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "API Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "ML API",
             "pages": [
-              "api-reference/introduction"
+              "api/overview",
+              "api/clasificar",
+              "api/modelo-info"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Acciones del Sistema",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "api/acciones-tamizaje",
+              "api/acciones-estudiantes",
+              "api/acciones-citas"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

@@ -1,0 +1,217 @@
+---
+title: "Aplicación de tamizajes"
+description: "Flujo completo para aplicar el cuestionario SENA, interpretar el resultado del modelo ML y entender el semáforo, tipos de caso e ítems críticos."
+---
+
+El tamizaje es el proceso central de PsicoScan ML. Consiste en registrar las respuestas del cuestionario SENA de un estudiante, calcular las puntuaciones T de las 31 escalas, enviarlas al modelo de clasificación ML y guardar el resultado.
+
+<Note>
+  Solo los roles `PSICOLOGO` y `ADMIN` pueden iniciar una aplicación asistida del cuestionario desde `/cuestionario`. Los estudiantes pueden autoaplicarlo mediante su `tokenEncuesta` en `/tamizaje/[token]`.
+</Note>
+
+---
+
+## Flujo del tamizaje
+
+<Steps>
+  <Step title="Seleccionar al estudiante">
+    En `/cuestionario`, la tabla muestra todos los estudiantes con su semáforo actual y fecha del último tamizaje. Hacer clic en un estudiante o usar el botón de acción abre la aplicación del cuestionario en `/cuestionario/[estudianteId]`.
+  </Step>
+
+  <Step title="Responder los 188 reactivos del SENA">
+    El cuestionario SENA consta de **188 reactivos** con escala Likert de 5 puntos:
+
+    | Valor | Etiqueta |
+    |---|---|
+    | 1 | Nunca o casi nunca |
+    | 2 | Pocas veces |
+    | 3 | Algunas veces |
+    | 4 | Muchas veces |
+    | 5 | Siempre o casi siempre |
+
+    Todos los reactivos deben responderse antes de enviar. El sistema valida que no quede ninguno sin contestar y que los valores estén en el rango 1–5.
+  </Step>
+
+  <Step title="Cálculo local de puntuaciones T">
+    Al enviar, el servidor calcula las **31 escalas** a partir de las respuestas brutas usando el módulo `lib/sena/scoring`. El resultado incluye puntuaciones directas (`pd`) y T (`pt`) para cada escala, así como la detección de ítems críticos.
+  </Step>
+
+  <Step title="Clasificación ML">
+    El servidor envía las puntuaciones T al endpoint `POST /api/v1/clasificar` del servicio ML. Si la API responde en menos de 5 segundos, el resultado ML reemplaza al del scoring local. Si la API no está disponible, se usa el resultado del scoring local como respaldo transparente (sin error visible al usuario).
+  </Step>
+
+  <Step title="Guardar y ver resultado">
+    El tamizaje se persiste en la base de datos con todas las escalas T, el semáforo, el tipo de caso, las observaciones y los ítems críticos. El sistema redirige a `/cuestionario/[estudianteId]/completado` (staff) o `/cuestionario/mi-sena/completado` (estudiante autoaplicación).
+  </Step>
+</Steps>
+
+---
+
+## Las 31 escalas del SENA
+
+Las escalas se organizan en siete grupos. Todas las puntuaciones son de tipo T (media 50, desviación estándar 10).
+
+<Tabs>
+  <Tab title="Control">
+    | Código | Nombre completo | Descripción |
+    |---|---|---|
+    | `inc` | Inconsistencia | Detecta patrones de respuesta contradictorios |
+    | `neg` | Impresión negativa | Tendencia a exagerar problemas |
+    | `pos` | Impresión positiva | Tendencia a minimizar problemas |
+
+    Estos tres son **escalas de control**. Un valor elevado de `inc` sugiere que el cuestionario debe repetirse. Un `neg` alto no invalida el resultado pero se clasifica como `IMPRESION_NEGATIVA`. Un `pos` alto genera `IMPRESION_POSITIVA`.
+  </Tab>
+
+  <Tab title="Índices globales">
+    | Código | Descripción |
+    |---|---|
+    | `glo_t` | Índice global total |
+    | `emo_t` | Índice emocional |
+    | `con_t` | Índice conductual |
+    | `eje_t` | Índice de ejecución |
+    | `ctx_t` | Índice contextual |
+    | `rec_t` | Índice de recursos personales |
+  </Tab>
+
+  <Tab title="Problemas interiorizados">
+    | Código | Escala |
+    |---|---|
+    | `dep_t` | Depresión |
+    | `ans_t` | Ansiedad |
+    | `asc_t` | Ansiedad social |
+    | `som_t` | Somatización |
+    | `pst_t` | Sintomatología postraumática |
+    | `obs_t` | Obsesión-compulsión |
+  </Tab>
+
+  <Tab title="Problemas exteriorizados">
+    | Código | Escala |
+    |---|---|
+    | `ate_t` | Problemas de atención |
+    | `hip_t` | Hiperactividad-impulsividad |
+    | `ira_t` | Problemas con la ira |
+    | `agr_t` | Agresión |
+    | `des_t` | Conducta desafiante |
+    | `ant_t` | Conducta antisocial |
+  </Tab>
+
+  <Tab title="Otros / Contextual / Vulnerab.">
+    **Otros problemas:**
+    | Código | Escala |
+    |---|---|
+    | `sus_t` | Consumo de sustancias |
+    | `esq_t` | Esquizotipia |
+    | `ali_t` | Problemas alimentarios |
+
+    **Problemas contextuales:**
+    | Código | Escala |
+    |---|---|
+    | `fam_t` | Problemas familiares |
+    | `esc_t` | Problemas escolares |
+    | `com_t` | Problemas con los compañeros |
+
+    **Vulnerabilidades:**
+    | Código | Escala |
+    |---|---|
+    | `reg_t` | Desregulación emocional |
+    | `bus_t` | Búsqueda de sensaciones |
+
+    **Recursos personales:**
+    | Código | Escala |
+    |---|---|
+    | `aut_t` | Autoestima |
+    | `soc_t` | Integración y competencia social |
+    | `cnc_t` | Conciencia de los problemas |
+  </Tab>
+</Tabs>
+
+---
+
+## Los 5 tipos de caso
+
+El modelo ML clasifica cada tamizaje en uno de cinco tipos de caso:
+
+| Tipo de caso | Semáforo | Descripción | Acción recomendada |
+|---|---|---|---|
+| `SIN_RIESGO` | VERDE | Instrumento fiable, sin indicadores de riesgo | Seguimiento periódico normal |
+| `INCONSISTENCIA` | AMARILLO | Patrón de respuesta incoherente (`inc` elevado) | Solicitar repetición del cuestionario |
+| `IMPRESION_POSITIVA` | AMARILLO | Sesgo de minimización (`pos` elevado) | Revisión en entrevista con psicólogo/a |
+| `IMPRESION_NEGATIVA` | ROJO | Sesgo de exageración (`neg` elevado) con índices altos | Atención prioritaria independientemente del sesgo |
+| `CON_RIESGO` | ROJO_URGENTE | Instrumento fiable con riesgo confirmado | Atención inmediata en persona |
+
+<Warning>
+  Un resultado `ROJO_URGENTE` (`CON_RIESGO`) requiere contacto directo e inmediato con el estudiante. No debe gestionarse únicamente por correo o mensaje. Notificar al psicólogo/a del plantel de forma presencial.
+</Warning>
+
+---
+
+## Ítems críticos
+
+El SENA incluye **25 ítems críticos** que evalúan conductas de alto riesgo (ideación suicida, autolesión, experiencias traumáticas, psicosis, etc.). Un ítem se considera crítico cuando la respuesta del estudiante es **≥ 3** (`Algunas veces`, `Muchas veces` o `Siempre o casi siempre`).
+
+Cada ítem crítico activado se almacena en el campo `itemsCriticos` del tamizaje con la siguiente estructura:
+
+```json
+{
+  "item": 124,
+  "categoria": "Riesgo de autolesion",
+  "texto": "Quiero morirme",
+  "respuesta": 4,
+  "etiquetaRespuesta": "Muchas veces"
+}
+```
+
+### Categorías de ítems críticos
+
+| Categoría | Ejemplo de ítem |
+|---|---|
+| Riesgo de autolesión | "Quiero morirme" (ítem 124), "Pienso que mi vida no tiene sentido" (ítem 141) |
+| Pérdida de control | "Siento que voy a perder el control" (ítem 76) |
+| Alteraciones del pensamiento | "Creo que otras personas pueden leer mis pensamientos" (ítem 119) |
+| Estresores traumáticos | "Me han pasado cosas horribles" (ítem 86) |
+| Petición de ayuda | "Hay cosas que van mal y necesitaría ayuda" (ítem 118) |
+| Riesgos familiares | "Mis padres me pegan" (ítem 19) |
+| Acoso escolar | "Me amenazan en el instituto" (ítem 163) |
+| Falta de apoyo social | "Me siento solo" (ítem 137) |
+| Imagen corporal | "Creo que mi cuerpo es horrible" (ítem 53) |
+| Culpa | "Me siento culpable" (ítem 75) |
+
+<Tip>
+  El número y la categoría de los ítems críticos son el primer punto a revisar en una entrevista de seguimiento. Prioriza siempre los ítems de la categoría **Riesgo de autolesión** y **Petición de ayuda**.
+</Tip>
+
+---
+
+## Integración con el modelo ML
+
+El servidor envía la siguiente carga útil al endpoint `POST /api/v1/clasificar`:
+
+```json
+{
+  "estudiante_id": "<id>",
+  "inc": 0.9,
+  "neg": 1,
+  "pos": 0,
+  "glo_t": 66,
+  "emo_t": 71,
+  "dep_t": 86,
+  "ans_t": 61,
+  "...": "(todas las escalas T)",
+  "items_criticos_count": 5,
+  "respuestas": "2134...",
+  "edad": 15,
+  "sexo": "FEMENINO"
+}
+```
+
+La respuesta esperada del modelo es:
+
+```json
+{
+  "semaforo": "ROJO_URGENTE",
+  "tipo_caso": "CON_RIESGO",
+  "observaciones": "Ideacion suicida activa, aislamiento severo..."
+}
+```
+
+Si la API ML no responde en 5 segundos (`AbortSignal.timeout(5000)`), el sistema usa el resultado del scoring local sin interrumpir el flujo.

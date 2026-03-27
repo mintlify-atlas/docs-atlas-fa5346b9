@@ -1,0 +1,85 @@
+---
+title: 'Introducción'
+description: 'Qué es PsicoScan ML, para quién es, y cómo clasifica el riesgo psicológico estudiantil mediante el cuestionario SENA.'
+---
+
+PsicoScan ML es una plataforma web que automatiza la interpretación del cuestionario **SENA** (Sistema de Evaluación de Niños y Adolescentes) para detectar de forma temprana riesgo emocional y conductual en estudiantes de bachillerato.
+
+El sistema clasifica cada tamizaje en uno de 5 tipos de caso y asigna un semáforo de riesgo de 4 niveles, permitiendo al personal de orientación priorizar la atención de los estudiantes que más lo necesitan.
+
+## ¿Para quién es?
+
+PsicoScan ML está diseñado para el personal de orientación y dirección de planteles de nivel medio superior:
+
+- **Psicólogos** — revisan expedientes clínicos, interpretan escalas SENA y llevan seguimiento de sesiones.
+- **Orientadores** — consultan el panel de riesgo, gestionan citas y dan seguimiento a estudiantes priorizados.
+- **Directores** — acceden a estadísticas agregadas de distribución de riesgo por plantel.
+- **Administradores** — gestionan usuarios, planteles y la configuración general del sistema.
+- **Estudiantes** — responden el cuestionario SENA de forma digital (módulo en desarrollo).
+
+## El cuestionario SENA
+
+El SENA es un instrumento estandarizado de **TEA Ediciones** que evalúa problemas emocionales y conductuales en niños y adolescentes de 3 a 18 años. En su versión para adolescentes incluye **188 ítems** agrupados en **31 escalas clínicas**, organizadas en siete áreas:
+
+| Área | Escalas |
+|---|---|
+| Control | INC, NEG, POS |
+| Índices globales | GLO, EMO, CON, EJE, CTX, REC |
+| Problemas interiorizados | DEP, ANS, ASC, SOM, PST, OBS |
+| Problemas exteriorizados | ATE, HIP, IRA, AGR, DES, ANT |
+| Otros problemas | SUS, ESQ, ALI |
+| Contextuales | FAM, ESC, COM |
+| Vulnerabilidades y recursos | REG, BUS, AUT, SOC, CNC |
+
+Todas las escalas se expresan en **puntuación T** (media 50, DE 10). El rango normal es 33–59.
+
+## Características principales
+
+<CardGroup cols={2}>
+  <Card title="Clasificación ML de riesgo" icon="brain">
+    Motor de reglas heurísticas y clasificador Random Forest que clasifica cada tamizaje SENA en 5 tipos de caso y asigna un nivel de semáforo automáticamente.
+  </Card>
+  <Card title="Dashboard con gráficas" icon="chart-bar">
+    Panel principal con distribución de riesgo por semáforo y tipo de caso, construido con Recharts. Actualización en tiempo real al cargar nuevos tamizajes.
+  </Card>
+  <Card title="Expedientes clínicos" icon="folder-open">
+    Expediente individual por estudiante con las 31 escalas SENA, ítems críticos por categoría, historial de sesiones, citas y canalizaciones externas.
+  </Card>
+  <Card title="Semáforo de riesgo" icon="traffic-cone">
+    Visualización VERDE / AMARILLO / ROJO / ROJO URGENTE que permite priorizar la atención de forma rápida y consistente en toda la plataforma.
+  </Card>
+  <Card title="Control de roles" icon="shield-check">
+    Cinco roles con permisos diferenciados: ESTUDIANTE, PSICOLOGO, ORIENTADOR, DIRECTOR y ADMIN. Autenticación JWT vía NextAuth.
+  </Card>
+  <Card title="API de clasificación" icon="plug">
+    Servicio FastAPI independiente en `http://localhost:8000` con endpoint `POST /api/v1/clasificar`. Acepta las escalas SENA y devuelve tipo de caso, semáforo y nivel de confianza.
+  </Card>
+</CardGroup>
+
+## Clasificación de riesgo
+
+Cada tamizaje recibe un **tipo de caso** y un **nivel de semáforo** según los criterios siguientes:
+
+| Tipo de caso | Semáforo | Criterio de clasificación | Acción recomendada |
+|---|---|---|---|
+| `INCONSISTENCIA` | AMARILLO | INC ≥ 1.2 | Solicitar repetición del cuestionario |
+| `SIN_RIESGO` | VERDE | Índices normales, sin sesgo | Seguimiento periódico |
+| `IMPRESION_POSITIVA` | AMARILLO | POS ≥ 8 (sesgo positivo) | Revisión con psicólogo |
+| `IMPRESION_NEGATIVA` | ROJO | NEG ≥ 5 y GLO ≥ 70 | Atención prioritaria |
+| `CON_RIESGO` | ROJO / ROJO URGENTE | GLO elevado + indicadores críticos | Atención inmediata |
+
+Los semáforos ROJO y ROJO_URGENTE dentro de `CON_RIESGO` se distinguen por umbrales: ROJO_URGENTE requiere `(GLO_T ≥ 65 y DEP_T ≥ 80)` o 15+ ítems críticos activos; ROJO se activa con `GLO_T ≥ 60`, `EMO_T ≥ 65`, `DEP_T ≥ 70` o 10+ ítems críticos.
+
+## Roles del sistema
+
+| Rol | Descripción |
+|---|---|
+| `ESTUDIANTE` | Accede al cuestionario digital con su token personal |
+| `PSICOLOGO` | Gestiona expedientes, sesiones y canalizaciones |
+| `ORIENTADOR` | Consulta el panel, agenda citas y da seguimiento |
+| `DIRECTOR` | Vista estadística agregada del plantel |
+| `ADMIN` | Gestión de usuarios, planteles y configuración global |
+
+<Note>
+  **Contexto académico y ético.** PsicoScan ML es un prototipo desarrollado para el II Concurso Estatal de Creatividad e Innovación Tecnológica 2026 — CECyTEN Tepic. El cuestionario SENA es un instrumento con derechos registrados de TEA Ediciones; este sistema no reproduce ni distribuye los reactivos del instrumento. El uso en producción requiere la licencia correspondiente. Los datos de los estudiantes son altamente sensibles y deben operarse exclusivamente por personal autorizado bajo protocolos de confidencialidad.
+</Note>

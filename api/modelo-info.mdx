@@ -1,0 +1,149 @@
+---
+title: "GET /api/v1/modelo/info"
+description: "Consulta la versión, tipo y métricas del modelo de clasificación cargado. También documenta los endpoints de salud de la API."
+---
+
+Devuelve metadatos sobre el modelo de clasificación activo. La respuesta varía dependiendo de si el archivo `ml-api/models/modelo.pkl` está presente o no.
+
+```
+GET http://localhost:8000/api/v1/modelo/info
+```
+
+---
+
+## Respuesta
+
+<ResponseField name="version" type="string">
+  Versión del servicio de clasificación.
+  - `"0.1.0-reglas"` — modo de reglas heurísticas (sin modelo entrenado)
+  - `"1.0.0-ml"` — modelo Random Forest cargado desde `models/modelo.pkl`
+</ResponseField>
+
+<ResponseField name="modelo_cargado" type="boolean">
+  `true` si el archivo `modelo.pkl` fue cargado exitosamente. `false` cuando el sistema opera en modo de reglas.
+</ResponseField>
+
+<ResponseField name="tipo" type="string">
+  Descripción textual del clasificador activo.
+  - `"Random Forest"` cuando el modelo está cargado
+  - `"Reglas heuristicas"` cuando opera como fallback
+</ResponseField>
+
+<ResponseField name="clases" type="array">
+  Lista de las clases de salida del semáforo que el modelo puede predecir: `["VERDE", "AMARILLO", "ROJO", "ROJO_URGENTE"]`
+</ResponseField>
+
+<ResponseField name="accuracy" type="float">
+  Exactitud del modelo sobre el conjunto de prueba (25% holdout — `train_size = 0.75`). Solo presente cuando `modelo_cargado` es `true` y el archivo `models/metrics.json` existe.
+</ResponseField>
+
+<ResponseField name="cv_mean" type="float">
+  Media de la validación cruzada (5-fold CV). Solo presente con modelo cargado y métricas disponibles.
+</ResponseField>
+
+<ResponseField name="cv_std" type="float">
+  Desviación estándar de la validación cruzada. Solo presente con modelo cargado y métricas disponibles.
+</ResponseField>
+
+<ResponseField name="n_estimators" type="integer">
+  Número de árboles del Random Forest. Solo presente con modelo cargado y métricas disponibles.
+</ResponseField>
+
+---
+
+## Ejemplos de respuesta
+
+### Modo reglas heurísticas (sin modelo entrenado)
+
+```json
+{
+  "version": "0.1.0-reglas",
+  "modelo_cargado": false,
+  "tipo": "Reglas heuristicas",
+  "clases": ["VERDE", "AMARILLO", "ROJO", "ROJO_URGENTE"]
+}
+```
+
+### Modo ML (modelo Random Forest cargado)
+
+```json
+{
+  "version": "1.0.0-ml",
+  "modelo_cargado": true,
+  "tipo": "Random Forest",
+  "clases": ["VERDE", "AMARILLO", "ROJO", "ROJO_URGENTE"],
+  "accuracy": 0.913,
+  "cv_mean": 0.897,
+  "cv_std": 0.021,
+  "n_estimators": 300
+}
+```
+
+```bash
+curl http://localhost:8000/api/v1/modelo/info
+```
+
+---
+
+## Endpoints de salud
+
+### GET /health
+
+Health check mínimo para balanceadores de carga y plataformas como Railway o Render.
+
+```
+GET http://localhost:8000/health
+```
+
+**Respuesta:**
+
+<ResponseField name="status" type="string">
+  Siempre retorna `"healthy"` con código HTTP 200.
+</ResponseField>
+
+```json
+{ "status": "healthy" }
+```
+
+```bash
+curl http://localhost:8000/health
+```
+
+---
+
+### GET /
+
+Endpoint raíz. Confirma que el servicio FastAPI está activo y responde.
+
+```
+GET http://localhost:8000/
+```
+
+**Respuesta:**
+
+<ResponseField name="status" type="string">
+  Valor `"ok"`.
+</ResponseField>
+
+<ResponseField name="mensaje" type="string">
+  Mensaje descriptivo: `"PsicoScan ML API activa"`.
+</ResponseField>
+
+```json
+{ "status": "ok", "mensaje": "PsicoScan ML API activa" }
+```
+
+```bash
+curl http://localhost:8000/
+```
+
+---
+
+## Documentación interactiva
+
+FastAPI genera automáticamente documentación interactiva en:
+
+| URL | Interfaz |
+|---|---|
+| `http://localhost:8000/docs` | Swagger UI |
+| `http://localhost:8000/redoc` | ReDoc |

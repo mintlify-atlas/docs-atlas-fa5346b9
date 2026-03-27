@@ -1,0 +1,91 @@
+{
+  "projectType": "saas",
+  "projectName": "PsicoScan ML",
+  "projectDescription": "Plataforma web de tamizaje psicológico estudiantil que automatiza la interpretación del cuestionario SENA mediante machine learning para detectar riesgo emocional y conductual en estudiantes de bachillerato.",
+  "theme": "almond",
+  "primaryColor": "#3699a4",
+  "lightColor": "#0d4554",
+  "darkColor": "#84bcc1",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentación",
+        "groups": [
+          {
+            "group": "Introducción",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "Guías de Usuario",
+            "pages": [
+              "guides/roles-permisos",
+              "guides/dashboard",
+              "guides/estudiantes",
+              "guides/tamizaje",
+              "guides/expediente-clinico"
+            ]
+          },
+          {
+            "group": "Instalación y Configuración",
+            "pages": [
+              "setup/requisitos",
+              "setup/variables-entorno",
+              "setup/base-de-datos",
+              "setup/despliegue"
+            ]
+          },
+          {
+            "group": "Motor ML",
+            "pages": [
+              "ml/clasificacion-riesgo",
+              "ml/escalas-sena",
+              "ml/entrenamiento-modelo"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "ML API",
+            "pages": [
+              "api/overview",
+              "api/clasificar",
+              "api/modelo-info"
+            ]
+          },
+          {
+            "group": "Acciones del Sistema",
+            "pages": [
+              "api/acciones-tamizaje",
+              "api/acciones-estudiantes",
+              "api/acciones-citas"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Autenticación con control de roles (Psicólogo, Orientador, Director, Admin, Estudiante)",
+    "Dashboard interactivo con gráficas de distribución de riesgo (Recharts)",
+    "Clasificación ML en 5 tipos de caso con semáforo de 4 niveles de riesgo",
+    "Expedientes individuales con 31 escalas clínicas del cuestionario SENA",
+    "API FastAPI con motor de reglas heurísticas y modelo XGBoost entrenado",
+    "Historial de tamizajes, citas y sesiones clínicas por estudiante",
+    "Canalizaciones a instituciones externas con seguimiento de estado",
+    "Registro de contacto con padres de familia"
+  ],
+  "publicApiSurface": [
+    "POST /api/v1/clasificar",
+    "GET /api/v1/modelo/info",
+    "GET /health",
+    "NextAuth /api/auth/*",
+    "Server Actions: createTamizaje, getEstudiantes, createCita, createSesion, createCanalizacion"
+  ]
+}

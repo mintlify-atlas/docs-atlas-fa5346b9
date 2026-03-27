@@ -1,0 +1,394 @@
+---
+title: "POST /api/v1/clasificar"
+description: "Recibe las escalas del SENA y devuelve el tipo de caso y semáforo de riesgo mediante el modelo ML o el motor de reglas heurísticas."
+---
+
+Clasifica un tamizaje SENA en uno de los 5 tipos de caso y asigna un semáforo de riesgo de 4 niveles. Cuando el modelo `modelo.pkl` está cargado, utiliza un clasificador Random Forest entrenado sobre respuestas históricas. Si el modelo no está disponible, aplica el motor de reglas heurísticas basado en los criterios del SENA.
+
+```
+POST http://localhost:8000/api/v1/clasificar
+Content-Type: application/json
+```
+
+---
+
+## Cuerpo de la solicitud
+
+<Note>
+  Todos los campos de escala son obligatorios excepto `respuestas`, `edad` y `sexo`. Cuando el modelo ML está activo, el campo `respuestas` es necesario para calcular los features internos; sin él, el sistema aplica las reglas heurísticas como fallback.
+</Note>
+
+### Identificación
+
+<ParamField body="estudiante_id" type="string" required>
+  Identificador único del estudiante (CUID generado por Prisma).
+</ParamField>
+
+### Escalas de control
+
+<ParamField body="inc" type="float" required>
+  **Inconsistencia.** Puntuación directa de la escala INC. Si `inc >= 1.2`, el caso se clasifica como `INCONSISTENCIA`.
+</ParamField>
+
+<ParamField body="neg" type="float" required>
+  **Impresión negativa.** Puntuación directa de la escala NEG. Combinada con `glo_t >= 70` activa el tipo `IMPRESION_NEGATIVA`.
+</ParamField>
+
+<ParamField body="pos" type="float" required>
+  **Impresión positiva.** Puntuación directa de la escala POS. Si `pos >= 8`, el caso se clasifica como `IMPRESION_POSITIVA`.
+</ParamField>
+
+### Índices globales (puntuación T)
+
+<ParamField body="glo_t" type="integer" required>
+  Índice global general (GLO). Valor T — media 50, DE 10.
+</ParamField>
+
+<ParamField body="emo_t" type="integer" required>
+  Índice de problemas emocionales (EMO).
+</ParamField>
+
+<ParamField body="con_t" type="integer" required>
+  Índice de problemas conductuales (CON).
+</ParamField>
+
+<ParamField body="eje_t" type="integer" required>
+  Índice de problemas de ejecución (EJE).
+</ParamField>
+
+<ParamField body="ctx_t" type="integer" required>
+  Índice de problemas contextuales (CTX).
+</ParamField>
+
+<ParamField body="rec_t" type="integer" required>
+  Índice de recursos personales (REC).
+</ParamField>
+
+### Problemas interiorizados (T)
+
+<ParamField body="dep_t" type="integer" required>
+  Depresión (DEP).
+</ParamField>
+
+<ParamField body="ans_t" type="integer" required>
+  Ansiedad (ANS).
+</ParamField>
+
+<ParamField body="asc_t" type="integer" required>
+  Aislamiento social (ASC).
+</ParamField>
+
+<ParamField body="som_t" type="integer" required>
+  Quejas somáticas (SOM).
+</ParamField>
+
+<ParamField body="pst_t" type="integer" required>
+  Sintomatología postraumática (PST).
+</ParamField>
+
+<ParamField body="obs_t" type="integer" required>
+  Obsesión-compulsión (OBS).
+</ParamField>
+
+### Problemas exteriorizados (T)
+
+<ParamField body="ate_t" type="integer" required>
+  Problemas de atención (ATE).
+</ParamField>
+
+<ParamField body="hip_t" type="integer" required>
+  Hiperactividad-impulsividad (HIP).
+</ParamField>
+
+<ParamField body="ira_t" type="integer" required>
+  Problemas de ira (IRA).
+</ParamField>
+
+<ParamField body="agr_t" type="integer" required>
+  Agresión (AGR).
+</ParamField>
+
+<ParamField body="des_t" type="integer" required>
+  Conducta desafiante (DES).
+</ParamField>
+
+<ParamField body="ant_t" type="integer" required>
+  Conducta antisocial (ANT).
+</ParamField>
+
+### Otros problemas (T)
+
+<ParamField body="sus_t" type="integer" required>
+  Consumo de sustancias (SUS).
+</ParamField>
+
+<ParamField body="esq_t" type="integer" required>
+  Esquizotipia (ESQ).
+</ParamField>
+
+<ParamField body="ali_t" type="integer" required>
+  Problemas de alimentación (ALI).
+</ParamField>
+
+### Problemas contextuales (T)
+
+<ParamField body="fam_t" type="integer" required>
+  Problemas familiares (FAM).
+</ParamField>
+
+<ParamField body="esc_t" type="integer" required>
+  Problemas escolares (ESC).
+</ParamField>
+
+<ParamField body="com_t" type="integer" required>
+  Problemas con los compañeros (COM).
+</ParamField>
+
+### Vulnerabilidades (T)
+
+<ParamField body="reg_t" type="integer" required>
+  Desregulación emocional (REG).
+</ParamField>
+
+<ParamField body="bus_t" type="integer" required>
+  Búsqueda de sensaciones (BUS).
+</ParamField>
+
+### Recursos personales (T)
+
+<ParamField body="aut_t" type="integer" required>
+  Autoestima (AUT).
+</ParamField>
+
+<ParamField body="soc_t" type="integer" required>
+  Integración y competencia social (SOC).
+</ParamField>
+
+<ParamField body="cnc_t" type="integer" required>
+  Conciencia de los problemas (CNC).
+</ParamField>
+
+### Campos adicionales
+
+<ParamField body="items_criticos_count" type="integer" default="0">
+  Número de ítems críticos activos en el cuestionario. Si `items_criticos_count >= 15` (junto con `glo_t >= 65` y `dep_t >= 80`), el semáforo se eleva a `ROJO_URGENTE`.
+</ParamField>
+
+<ParamField body="respuestas" type="string">
+  Cadena de 188 dígitos (valores 1–5) correspondiente a las respuestas brutas del cuestionario SENA. Requerida cuando el modelo ML está activo; sin este campo, el sistema aplica las reglas heurísticas.
+</ParamField>
+
+<ParamField body="edad" type="integer">
+  Edad del estudiante en años. Mejora la predicción del modelo ML. Valor por defecto interno: `15`.
+</ParamField>
+
+<ParamField body="sexo" type="string">
+  Sexo del estudiante. Valores aceptados: `MASCULINO`, `FEMENINO`, `OTRO`. Mejora la predicción del modelo ML.
+</ParamField>
+
+---
+
+## Respuesta
+
+<ResponseField name="estudiante_id" type="string">
+  El mismo `estudiante_id` recibido en la solicitud.
+</ResponseField>
+
+<ResponseField name="tipo_caso" type="string">
+  Clasificación del tamizaje. Uno de los siguientes valores:
+
+  <Expandable title="Valores de tipo_caso">
+    | Valor | Semáforo | Criterio |
+    |---|---|---|
+    | `INCONSISTENCIA` | `AMARILLO` | `inc >= 1.2` — cuestionario con inconsistencias |
+    | `SIN_RIESGO` | `VERDE` | Índices normales, sin sesgos detectados |
+    | `IMPRESION_POSITIVA` | `AMARILLO` | `pos >= 8` — sesgo de presentación positiva |
+    | `IMPRESION_NEGATIVA` | `ROJO` | `neg >= 5` y `glo_t >= 70` — impresión negativa con índices elevados |
+    | `CON_RIESGO` | `ROJO` o `ROJO_URGENTE` | Índices clínicamente elevados sin sesgo |
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="semaforo" type="string">
+  Nivel de riesgo visual de cuatro niveles:
+
+  <Expandable title="Valores de semaforo">
+    | Valor | Significado | Acción recomendada |
+    |---|---|---|
+    | `VERDE` | Sin indicadores de riesgo | Seguimiento periódico normal |
+    | `AMARILLO` | Atención preventiva recomendada | Revisión con orientador o psicólogo |
+    | `ROJO` | Riesgo emocional detectado | Programar cita con psicólogo |
+    | `ROJO_URGENTE` | Riesgo emocional alto confirmado | Atención inmediata |
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="confianza" type="float">
+  Probabilidad de la clase predicha en el rango `[0, 1]`, redondeada a 3 decimales. Solo se incluye cuando el modelo ML Random Forest está activo; `null` en modo de reglas.
+</ResponseField>
+
+<ResponseField name="observaciones" type="string">
+  Texto descriptivo sobre el resultado. Generado por las reglas heurísticas o por el post-procesamiento del modelo. Puede ser `null`.
+</ResponseField>
+
+---
+
+## Ejemplos
+
+<CodeGroup>
+
+```bash curl — CON_RIESGO urgente
+curl -X POST http://localhost:8000/api/v1/clasificar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "estudiante_id": "est-5",
+    "inc": 0.9,
+    "neg": 1,
+    "pos": 0,
+    "glo_t": 66,
+    "emo_t": 70,
+    "con_t": 55,
+    "eje_t": 60,
+    "ctx_t": 58,
+    "rec_t": 45,
+    "dep_t": 86,
+    "ans_t": 72,
+    "asc_t": 60,
+    "som_t": 65,
+    "pst_t": 68,
+    "obs_t": 55,
+    "ate_t": 58,
+    "hip_t": 52,
+    "ira_t": 60,
+    "agr_t": 55,
+    "des_t": 50,
+    "ant_t": 48,
+    "sus_t": 50,
+    "esq_t": 52,
+    "ali_t": 50,
+    "fam_t": 65,
+    "esc_t": 60,
+    "com_t": 58,
+    "reg_t": 50,
+    "bus_t": 50,
+    "aut_t": 42,
+    "soc_t": 45,
+    "cnc_t": 50,
+    "items_criticos_count": 19
+  }'
+```
+
+```bash curl — SIN_RIESGO
+curl -X POST http://localhost:8000/api/v1/clasificar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "estudiante_id": "est-1",
+    "inc": 0.3,
+    "neg": 1,
+    "pos": 2,
+    "glo_t": 48,
+    "emo_t": 50,
+    "con_t": 47,
+    "eje_t": 49,
+    "ctx_t": 51,
+    "rec_t": 58,
+    "dep_t": 45,
+    "ans_t": 48,
+    "asc_t": 46,
+    "som_t": 44,
+    "pst_t": 47,
+    "obs_t": 50,
+    "ate_t": 49,
+    "hip_t": 46,
+    "ira_t": 48,
+    "agr_t": 45,
+    "des_t": 44,
+    "ant_t": 46,
+    "sus_t": 45,
+    "esq_t": 47,
+    "ali_t": 48,
+    "fam_t": 50,
+    "esc_t": 49,
+    "com_t": 51,
+    "reg_t": 50,
+    "bus_t": 48,
+    "aut_t": 58,
+    "soc_t": 60,
+    "cnc_t": 55,
+    "items_criticos_count": 0
+  }'
+```
+
+</CodeGroup>
+
+### Respuesta — CON_RIESGO urgente
+
+```json
+{
+  "estudiante_id": "est-5",
+  "tipo_caso": "CON_RIESGO",
+  "semaforo": "ROJO_URGENTE",
+  "confianza": null,
+  "observaciones": "Riesgo emocional alto confirmado. Atencion URGENTE e inmediata."
+}
+```
+
+### Respuesta — SIN_RIESGO
+
+```json
+{
+  "estudiante_id": "est-1",
+  "tipo_caso": "SIN_RIESGO",
+  "semaforo": "VERDE",
+  "confianza": null,
+  "observaciones": "Sin indicadores de riesgo. Seguimiento periodico normal."
+}
+```
+
+### Respuesta — modelo ML activo (con confianza)
+
+```json
+{
+  "estudiante_id": "est-5",
+  "tipo_caso": "CON_RIESGO",
+  "semaforo": "ROJO_URGENTE",
+  "confianza": 0.892,
+  "observaciones": null
+}
+```
+
+---
+
+## Errores
+
+| Código HTTP | Descripción |
+|---|---|
+| `422 Unprocessable Entity` | El cuerpo de la solicitud no cumple el esquema Pydantic (campo faltante o tipo incorrecto). |
+| `500 Internal Server Error` | Error interno durante la clasificación. El campo `detail` contiene el mensaje de la excepción. |
+
+```json
+{
+  "detail": "El mensaje de error específico aquí"
+}
+```
+
+---
+
+## Lógica de clasificación
+
+<Note>
+  El servicio primero verifica si existe `ml-api/models/modelo.pkl`. Si el archivo está presente, usa el Random Forest; de lo contrario aplica las reglas heurísticas. Con el modelo activo, si `respuestas` no se proporciona, también cae de vuelta a las reglas.
+</Note>
+
+### Motor de reglas (fallback)
+
+Las reglas se evalúan en este orden de prioridad:
+
+1. `inc >= 1.2` → `INCONSISTENCIA` / `AMARILLO`
+2. `pos >= 8` → `IMPRESION_POSITIVA` / `AMARILLO`
+3. `neg >= 5` y `glo_t >= 70` → `IMPRESION_NEGATIVA` / `ROJO`
+4. `(glo_t >= 65` y `dep_t >= 80)` o `items_criticos_count >= 15` → `CON_RIESGO` / `ROJO_URGENTE`
+5. `glo_t >= 60` o `emo_t >= 65` o `dep_t >= 70` o `items_criticos_count >= 10` → `CON_RIESGO` / `ROJO`
+6. Ninguna condición anterior → `SIN_RIESGO` / `VERDE`
+
+### Modelo ML (cuando está cargado)
+
+El modelo recibe un vector de 25 features calculados a partir de la cadena de 188 respuestas: 21 sumas de ítems por escala, 1 contador de respuestas altas (valor ≥ 4), 1 contador de ítems críticos (valor ≥ 3), edad y sexo numérico.
